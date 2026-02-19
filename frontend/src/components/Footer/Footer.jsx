@@ -1,141 +1,103 @@
-// src/components/Footer.jsx
+// src/components/Footer/Footer.jsx
 import React from 'react';
-import { FaCar, FaPhone, FaEnvelope, FaMapMarkerAlt, FaFacebookF, FaTwitter, FaInstagram, FaLinkedinIn, FaYoutube } from 'react-icons/fa';
-import { GiCarKey } from 'react-icons/gi';
 import { Link } from 'react-router-dom';
+import { Facebook, Twitter, Instagram, Linkedin, Youtube, MapPin, Phone, Mail, ArrowRight } from 'lucide-react';
 import logo from '../../assets/logocar.png';
-import { footerStyles as styles } from '../../assets/dummyStyles';
+import { useTheme } from '../../context/ThemeContext';
 
 const Footer = () => {
+  const { theme } = useTheme();
+
   return (
-    <footer className={styles.container}>
-      {/* Decorative top elements */}
-      <div className={styles.topElements}>
-        <div className={styles.circle1} />
-        <div className={styles.circle2} />
-        <div className={styles.roadLine} />
-      </div>
-      
-      <div className={styles.innerContainer}>
-        <div className={styles.grid}>
-          {/* Brand section */}
-          <div className={styles.brandSection}>
-            <Link to="/" className="flex items-center">
-              <div className={styles.logoContainer}>
-                <img
-                  src={logo}
-                  alt="MotoNest logo"
-                  className="h-[1em] w-auto block"
-                  style={{ display: 'block', objectFit: 'contain' }}
-                />
-                <span className={styles.logoText}>MotoNest</span>
-              </div>
+    <footer className="bg-muted text-muted-foreground border-t border-border pt-20 pb-10 relative overflow-hidden transition-colors duration-300">
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 to-amber-500" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+          {/* Brand Section */}
+          <div className="space-y-6">
+            <Link to="/" className="flex items-center space-x-2 group">
+              <img
+                src={logo}
+                alt="MotoNest"
+                className={`h-8 w-auto object-contain transition-all ${theme === 'dark' ? 'invert brightness-0' : 'brightness-0'}`}
+              />
+              <span className="text-2xl font-bold font-[pacifico] text-foreground">MotoNest</span>
             </Link>
-            <p className={styles.description}>
-              Premium car rental service with the latest models and exceptional customer service. Drive your dream car today!
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              Elevating your journey with our premium fleet of luxury and sports vehicles. Experience the art of driving.
             </p>
-            <div className={styles.socialIcons}>
-              {[FaFacebookF, FaTwitter, FaInstagram, FaLinkedinIn, FaYoutube].map((Icon, i) => (
-                <a
-                  key={i}
-                  href="#"
-                  className={styles.socialIcon}
-                >
-                  <Icon />
+            <div className="flex space-x-4">
+              {[Facebook, Twitter, Instagram, Linkedin, Youtube].map((Icon, i) => (
+                <a key={i} href="#" className="w-10 h-10 rounded-full bg-background border border-border flex items-center justify-center text-muted-foreground hover:bg-primary hover:border-primary hover:text-primary-foreground transition-all duration-300 shadow-sm">
+                  <Icon className="w-4 h-4" />
                 </a>
               ))}
             </div>
           </div>
-          
+
           {/* Quick Links */}
           <div>
-            <h3 className={styles.sectionTitle}>
-              Quick Links
-              <span className={styles.underline} />
-            </h3>
-            <ul className={styles.linkList}>
-              {['Home','Cars','Contact Us'].map((link, i) => (
+            <h3 className="text-foreground font-bold text-lg mb-6">Quick Links</h3>
+            <ul className="space-y-4">
+              {[
+                { label: 'Home', path: '/' },
+                { label: 'Our Fleet', path: '/cars' },
+                { label: 'Contact Us', path: '/contact' },
+                { label: 'Terms of Service', path: '#' },
+              ].map((link, i) => (
                 <li key={i}>
-                  <a 
-                    href={link === 'Home' ? '/' : link === 'Contact Us' ? '/contact' : '/cars'} 
-                    className={styles.linkItem}
-                  >
-                    <span className={styles.bullet} />
-                    {link}
-                  </a>
+                  <Link to={link.path} className="text-muted-foreground hover:text-primary transition-colors flex items-center group">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary mr-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    {link.label}
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
-          
+
           {/* Contact Info */}
           <div>
-            <h3 className={styles.sectionTitle}>
-              Contact Us
-              <span className={styles.underline} />
-            </h3>
-            <ul className={styles.contactList}>
-              <li className={styles.contactItem}>
-                <FaMapMarkerAlt className={styles.contactIcon} />
-                <span>No 69 Malibu Beach, malibu City, Atal Road</span>
+            <h3 className="text-foreground font-bold text-lg mb-6">Contact Us</h3>
+            <ul className="space-y-4">
+              <li className="flex items-start text-muted-foreground">
+                <MapPin className="w-5 h-5 text-primary mr-3 mt-1 shrink-0" />
+                <span>123 Premium Drive, Luxury Lane,<br />Beverly Hills, CA 90210</span>
               </li>
-              <li className={styles.contactItem}>
-                <FaPhone className={styles.contactIcon} />
-                <span>+94 0112123456</span>
+              <li className="flex items-center text-muted-foreground">
+                <Phone className="w-5 h-5 text-primary mr-3 shrink-0" />
+                <span>+1 (888) 123-4567</span>
               </li>
-              <li className={styles.contactItem}>
-                <FaEnvelope className={styles.contactIcon} />
-                <span>info@Motonestservices.com</span>
+              <li className="flex items-center text-muted-foreground">
+                <Mail className="w-5 h-5 text-primary mr-3 shrink-0" />
+                <span>concierge@motonest.com</span>
               </li>
             </ul>
-            <div className={styles.hoursContainer}>
-              <h4 className={styles.hoursTitle}>Business Hours</h4>
-              <div className={styles.hoursText}>
-                <p>Monday - Friday: 8:00 AM - 8:00 PM</p>
-                <p>Saturday: 9:00 AM - 6:00 PM</p>
-                <p>Sunday: 10:00 AM - 4:00 PM</p>
-              </div>
-            </div>
           </div>
-          
+
           {/* Newsletter */}
           <div>
-            <h3 className={styles.sectionTitle}>
-              Newsletter
-              <span className={styles.underline} />
-            </h3>
-            <p className={styles.newsletterText}>
-              Subscribe for special offers and updates
-            </p>
-            <form className="space-y-3">
+            <h3 className="text-foreground font-bold text-lg mb-6">Newsletter</h3>
+            <p className="text-muted-foreground text-sm mb-4">Subscribe for exclusive offers and new fleet additions.</p>
+            <form className="flex flex-col space-y-3">
               <input
                 type="email"
-                placeholder="Your Email Address"
-                className={styles.input}
+                placeholder="Your email address"
+                className="bg-background border border-border rounded-xl px-4 py-3 text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary placeholder-muted-foreground shadow-sm"
               />
-              <button
-                type="submit"
-                className={styles.subscribeButton}
-              >
-                <GiCarKey className="mr-2 text-lg sm:text-xl" />
-                Subscribe Now
+              <button type="submit" className="bg-gradient-to-r from-orange-600 to-amber-600 text-white font-bold py-3 rounded-xl hover:from-orange-500 hover:to-amber-500 transition-all flex items-center justify-center shadow-lg shadow-orange-500/20">
+                Subscribe
+                <ArrowRight className="w-4 h-4 ml-2" />
               </button>
             </form>
           </div>
         </div>
-        
-        {/* Bottom copyright */}
-        <div className={styles.copyright}>
-          <p>© {new Date().getFullYear()} MotoNest. All rights reserved.</p>
-          <p className="mt-3 md:mt-0">
-            Designed by <a 
-              href="https://hexagondigitalservices.com" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className={styles.designerLink}
-            >
-              Hexagon Digital Services
-            </a>
+
+        <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center">
+          <p className="text-muted-foreground text-sm">
+            © {new Date().getFullYear()} MotoNest. All rights reserved.
+          </p>
+          <p className="text-muted-foreground text-sm mt-2 md:mt-0">
+            Designed with <span className="text-destructive">♥</span> for premium experiences.
           </p>
         </div>
       </div>

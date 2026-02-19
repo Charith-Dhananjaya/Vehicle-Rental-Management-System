@@ -22,7 +22,7 @@ const VerifyPaymentPage = () => {
 
       // If user canceled on Stripe-hosted checkout page
       if (payment_status === "cancel") {
-        navigate("/checkout", { replace: true });
+        navigate("/bookings", { replace: true });
         return;
       }
 
@@ -61,7 +61,7 @@ const VerifyPaymentPage = () => {
         if (status === 404) {
           setStatusMsg(
             serverMsg ||
-              "Payment session not found. If you were charged, contact support with your session id."
+            "Payment session not found. If you were charged, contact support with your session id."
           );
         } else if (status === 400) {
           setStatusMsg(
@@ -70,7 +70,7 @@ const VerifyPaymentPage = () => {
         } else {
           setStatusMsg(
             serverMsg ||
-              "There was an error confirming your payment. If you were charged, please contact support."
+            "There was an error confirming your payment. If you were charged, please contact support."
           );
         }
       }
@@ -84,10 +84,10 @@ const VerifyPaymentPage = () => {
   }, [search, navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center text-white p-4">
-      <div className="text-center max-w-lg">
-        <p className="mb-2">{statusMsg}</p>
-        <p className="text-sm opacity-70">
+    <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-4">
+      <div className="text-center max-w-lg bg-card border border-border p-6 rounded-2xl shadow-xl">
+        <p className="mb-2 text-lg font-medium">{statusMsg}</p>
+        <p className="text-sm text-muted-foreground">
           If this page shows "session not found", try copying the `session_id`
           from your browser URL and verify it with your backend logs or contact
           support.

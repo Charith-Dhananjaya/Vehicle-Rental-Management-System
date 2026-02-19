@@ -2,26 +2,28 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import {
-  FaUserFriends,
-  FaGasPump,
-  FaTachometerAlt,
-  FaCheckCircle,
-  FaCalendarAlt,
-  FaPhone,
-  FaEnvelope,
-  FaUser,
-  FaArrowLeft,
-  FaCreditCard,
-  FaMapMarkerAlt,
-  FaCity,
-  FaGlobeAsia,
-  FaMapPin,
-} from "react-icons/fa";
+  Users,
+  Fuel,
+  Gauge,
+  CheckCircle,
+  Calendar,
+  Phone,
+  Mail,
+  User,
+  ArrowLeft,
+  CreditCard,
+  MapPin,
+  Building,
+  Globe,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Star
+} from "lucide-react";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import axios from "axios";
 import carsData from "../CarPage/carsData";
-import { carDetailStyles } from "../../assets/dummyStyles";
 
 const API_BASE = "http://localhost:5000";
 const api = axios.create({
@@ -139,17 +141,35 @@ const CarDetailPage = () => {
     return () => {
       try {
         controller.abort();
-      } catch {}
+      } catch {
+        // ignore
+      }
       fetchControllerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   if (!car && loadingCar)
-    return <div className="p-6 text-white">Loading car...</div>;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
   if (!car && carError)
-    return <div className="p-6 text-red-400">{carError}</div>;
-  if (!car) return <div className="p-6 text-white">Car not found.</div>;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-6 text-center max-w-lg mx-auto">
+          <p className="text-destructive mb-4">{carError}</p>
+          <button
+            onClick={() => navigate('/cars')}
+            className="px-6 py-2 bg-destructive/20 text-destructive rounded-lg hover:bg-destructive/30 transition-colors font-medium"
+          >
+            Back to Cars
+          </button>
+        </div>
+      </div>
+    );
+  if (!car) return null;
 
   const carImages = [
     ...(Array.isArray(car.images) ? car.images : []),
@@ -180,7 +200,9 @@ const CarDetailPage = () => {
     if (submitControllerRef.current) {
       try {
         submitControllerRef.current.abort();
-      } catch {}
+      } catch {
+        // ignore
+      }
     }
     const controller = new AbortController();
     submitControllerRef.current = controller;
@@ -270,418 +292,221 @@ const CarDetailPage = () => {
     ? String(car.transmission).toLowerCase()
     : "standard";
 
+  const renderInput = (name, type, placeholder, icon, label, min = null) => (
+    <div className="flex flex-col space-y-1.5">
+      <label className="text-sm font-medium text-muted-foreground ml-1">{label}</label>
+      <div className={`relative group transition-all duration-300 ${activeField === name ? "scale-[1.01]" : ""}`}>
+        <div className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors duration-300 ${activeField === name ? "text-primary" : "text-muted-foreground"}`}>
+          {icon}
+        </div>
+        <input
+          type={type}
+          name={name}
+          placeholder={placeholder}
+          value={formData[name]}
+          onChange={handleInputChange}
+          onFocus={() => setActiveField(name)}
+          onBlur={() => setActiveField(null)}
+          min={min}
+          required
+          className={`w-full bg-muted/50 border rounded-xl py-3 pl-12 pr-4 text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 transition-all duration-300 ${activeField === name
+            ? "border-primary/50 ring-primary/20 bg-background"
+            : "border-border hover:border-sidebar-foreground/20 hover:bg-background"
+            }`}
+        />
+      </div>
+    </div>
+  );
+
   return (
-    <div className={carDetailStyles.pageContainer}>
-      <div className={carDetailStyles.contentContainer}>
-        <ToastContainer />
+    <div className="min-h-screen bg-background pt-24 px-4 sm:px-6 lg:px-8 pb-12 transition-colors duration-300">
+      <div className="max-w-7xl mx-auto">
+        <ToastContainer theme="colored" position="bottom-right" />
+
         <button
           onClick={() => navigate(-1)}
-          className={carDetailStyles.backButton}
+          className="group mb-8 flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors"
         >
-          <FaArrowLeft className={carDetailStyles.backButtonIcon} />
+          <div className="p-2 rounded-full bg-card group-hover:bg-muted border border-border transition-all group-hover:-translate-x-1 shadow-sm">
+            <ArrowLeft className="w-5 h-5" />
+          </div>
+          <span className="font-medium">Back to Fleet</span>
         </button>
 
-        <div className={carDetailStyles.mainLayout}>
-          <div className={carDetailStyles.leftColumn}>
-            <div className={carDetailStyles.imageCarousel}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          {/* Left Column: Car Info */}
+          <div className="space-y-8 animate-in slide-in-from-left duration-500">
+            {/* Image Carousel */}
+            <div className="relative rounded-3xl overflow-hidden border border-border bg-muted aspect-video group shadow-xl">
               <img
                 src={buildImageSrc(carImages[currentImage] ?? car.image)}
                 alt={car.name}
-                className={carDetailStyles.carImage}
+                className="w-full h-full object-cover transition-transform duration-700"
                 onError={(e) => handleImageError(e)}
               />
+
+              <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/80 to-transparent opacity-80" />
+
               {(carImages.length > 0 || (car.image && car.image !== "")) && (
-                <div className={carDetailStyles.carouselIndicators}>
-                  {(carImages.length > 0 ? carImages : [car.image]).map(
-                    (_, idx) => (
+                <>
+                  <button
+                    onClick={() => setCurrentImage(prev => prev === 0 ? (carImages.length || 1) - 1 : prev - 1)}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/60"
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <button
+                    onClick={() => setCurrentImage(prev => prev === (carImages.length || 1) - 1 ? 0 : prev + 1)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/40 backdrop-blur-md text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/60"
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </button>
+
+                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+                    {(carImages.length > 0 ? carImages : [car.image]).map((_, idx) => (
                       <button
                         key={idx}
                         onClick={() => setCurrentImage(idx)}
-                        aria-label={`Show image ${idx + 1}`}
-                        className={carDetailStyles.carouselIndicator(
-                          idx === currentImage
-                        )}
+                        className={`w-2 h-2 rounded-full transition-all duration-300 ${idx === currentImage ? "w-8 bg-primary" : "bg-white/50 hover:bg-white/80"
+                          }`}
                       />
-                    )
-                  )}
-                </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
 
-            <h1 className={carDetailStyles.carName}>{car.make}</h1>
-            <p className={carDetailStyles.carPrice}>
-              ${price}{" "}
-              <span className={carDetailStyles.pricePerDay}>/ day</span>
-            </p>
-
-            <div className={carDetailStyles.specsGrid}>
-              {[
-                {
-                  Icon: FaUserFriends,
-                  label: "Seats",
-                  value: car.seats ?? "—",
-                  color: "text-orange-400",
-                },
-                {
-                  Icon: FaGasPump,
-                  label: "Fuel",
-                  value: car.fuel ?? car.fuelType ?? "—",
-                  color: "text-green-400",
-                },
-                {
-                  Icon: FaTachometerAlt,
-                  label: "Mileage",
-                  value: car.mileage ? `${car.mileage} kmpl` : "—",
-                  color: "text-yellow-400",
-                },
-                {
-                  Icon: FaCheckCircle,
-                  label: "Transmission",
-                  value: transmissionLabel,
-                  color: "text-purple-400",
-                },
-              ].map((spec, i) => (
-                <div key={i} className={carDetailStyles.specCard}>
-                  <spec.Icon
-                    className={`${spec.color} ${carDetailStyles.specIcon}`}
-                  />
-                  <p
-                    className={
-                      carDetailStyles.aboutText +
-                      " " +
-                      carDetailStyles.specLabel
-                    }
-                  >
-                    {spec.label}
+            <div className="space-y-4">
+              <div className="flex justify-between items-start">
+                <div>
+                  <h1 className="text-4xl md:text-5xl font-extrabold text-foreground mb-2 tracking-tight">{car.make} <span className="text-primary">{car.model}</span></h1>
+                  <div className="flex gap-2">
+                    <span className="px-3 py-1 bg-muted rounded-lg text-sm font-medium text-muted-foreground border border-border">{car.category}</span>
+                    <span className="px-3 py-1 bg-muted rounded-lg text-sm font-medium text-muted-foreground border border-border">{car.year}</span>
+                  </div>
+                </div>
+                <div className="text-right bg-card p-4 rounded-2xl border border-border shadow-sm">
+                  <p className="text-lg font-medium text-muted-foreground">Daily Rate</p>
+                  <p className="text-3xl font-bold text-foreground flex items-center justify-end gap-1">
+                    <span className="text-primary">$</span>{price}
                   </p>
-                  <p className={carDetailStyles.specValue}>{spec.value}</p>
                 </div>
-              ))}
-            </div>
+              </div>
 
-            <div className={carDetailStyles.aboutSection}>
-              <h2 className={carDetailStyles.aboutTitle}>About this car</h2>
-              <p className={carDetailStyles.aboutText}>
-                Experience luxury in the {car.name}. With its{" "}
-                {transmissionLabel} transmission and seating for{" "}
-                {car.seats ?? "—"}, every journey is exceptional.
-              </p>
-              <p className={carDetailStyles.aboutText}>
-                {car.description ??
-                  "This car combines performance and comfort for an unforgettable drive."}
-              </p>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { Icon: Users, label: "Seats", value: car.seats ?? "—", color: "text-blue-500" },
+                  { Icon: Fuel, label: "Fuel", value: car.fuel ?? car.fuelType ?? "—", color: "text-red-500" },
+                  { Icon: Gauge, label: "Mileage", value: car.mileage ? `${car.mileage}km` : "—", color: "text-green-500" },
+                  { Icon: CheckCircle, label: "Transmission", value: transmissionLabel, color: "text-amber-500" },
+                ].map((spec, i) => (
+                  <div key={i} className="bg-card border border-border p-4 rounded-2xl hover:border-primary/30 transition-all cursor-default group shadow-sm">
+                    <spec.Icon className={`w-6 h-6 ${spec.color} mb-3 group-hover:scale-110 transition-transform`} />
+                    <p className="text-xs text-muted-foreground font-medium uppercase tracking-wider">{spec.label}</p>
+                    <p className="text-foreground font-semibold text-lg">{spec.value}</p>
+                  </div>
+                ))}
+              </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="flex items-center">
-                  <FaCheckCircle className="text-green-400 mr-2 text-sm" />
-                  <span className="text-gray-300 text-sm">
-                    Free cancellation
-                  </span>
-                </div>
-                <div className="flex items-center">
-                  <FaCheckCircle className="text-green-400 mr-2 text-sm" />
-                  <span className="text-gray-300 text-sm">
-                    24/7 Roadside assistance
-                  </span>
-                </div>
-                <div className="flex items-center">
-                  <FaCheckCircle className="text-green-400 mr-2 text-sm" />
-                  <span className="text-gray-300 text-sm">
-                    Unlimited mileage
-                  </span>
-                </div>
-                <div className="flex items-center">
-                  <FaCheckCircle className="text-green-400 mr-2 text-sm" />
-                  <span className="text-gray-300 text-sm">
-                    Collision damage waiver
-                  </span>
+              <div className="bg-card rounded-2xl p-6 border border-border shadow-sm">
+                <h2 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
+                  <ShieldCheck className="text-primary" /> About this vehicle
+                </h2>
+                <p className="text-muted-foreground leading-relaxed mb-6">
+                  {car.description ?? `Experience luxury in the ${car.name}. With its ${transmissionLabel} transmission and seating for ${car.seats ?? "—"}, every journey is exceptional. This car combines performance and comfort for an unforgettable drive.`}
+                </p>
+
+                <div className="grid grid-cols-2 gap-4">
+                  {[
+                    "Free cancellation", "24/7 Roadside assistance",
+                    "Unlimited mileage", "Collision damage waiver"
+                  ].map((feature, i) => (
+                    <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Star className="w-4 h-4 text-primary fill-primary/20" />
+                      {feature}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className={carDetailStyles.rightColumn}>
-            <div className={carDetailStyles.bookingCard}>
-              <h2 className={carDetailStyles.bookingTitle}>
-                Reserve{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-500">
-                  Your Drive
-                </span>
-              </h2>
-              <p className={carDetailStyles.bookingSubtitle}>
-                Fast · Secure · Easy
-              </p>
+          {/* Right Column: Booking Form */}
+          <div className="lg:sticky lg:top-24 h-fit animate-in slide-in-from-right duration-500">
+            <div className="bg-card/80 backdrop-blur-md rounded-3xl border border-border p-6 shadow-2xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
 
-              <form onSubmit={handleSubmit} className={carDetailStyles.form}>
-                <div className={carDetailStyles.grid2}>
-                  <div className="flex flex-col">
-                    <label
-                      htmlFor="pickupDate"
-                      className={carDetailStyles.formLabel}
-                    >
-                      Pickup Date
-                    </label>
-                    <div
-                      className={carDetailStyles.inputContainer(
-                        activeField === "pickupDate"
-                      )}
-                    >
-                      <div className={carDetailStyles.inputIcon}>
-                        <FaCalendarAlt />
-                      </div>
-                      <input
-                        id="pickupDate"
-                        type="date"
-                        name="pickupDate"
-                        min={today}
-                        value={formData.pickupDate}
-                        onChange={handleInputChange}
-                        onFocus={() => setActiveField("pickupDate")}
-                        onBlur={() => setActiveField(null)}
-                        required
-                        className={carDetailStyles.inputField}
-                      />
-                    </div>
-                  </div>
+              <div className="mb-8 relative z-10">
+                <h2 className="text-3xl font-bold text-foreground mb-1">Reserve Your Drive</h2>
+                <p className="text-muted-foreground flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-green-500" /> Secure checkout powered by Stripe
+                </p>
+              </div>
 
-                  <div className="flex flex-col">
-                    <label
-                      htmlFor="returnDate"
-                      className={carDetailStyles.formLabel}
-                    >
-                      Return Date
-                    </label>
-                    <div
-                      className={carDetailStyles.inputContainer(
-                        activeField === "returnDate"
-                      )}
-                    >
-                      <div className={carDetailStyles.inputIcon}>
-                        <FaCalendarAlt />
-                      </div>
-                      <input
-                        id="returnDate"
-                        type="date"
-                        name="returnDate"
-                        min={formData.pickupDate || today}
-                        value={formData.returnDate}
-                        onChange={handleInputChange}
-                        onFocus={() => setActiveField("returnDate")}
-                        onBlur={() => setActiveField(null)}
-                        required
-                        className={carDetailStyles.inputField}
-                      />
-                    </div>
-                  </div>
+              <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
+                <div className="grid grid-cols-2 gap-4">
+                  {renderInput("pickupDate", "date", "", <Calendar className="w-5 h-5" />, "Pickup Date", today)}
+                  {renderInput("returnDate", "date", "", <Calendar className="w-5 h-5" />, "Return Date", formData.pickupDate || today)}
                 </div>
 
-                <div className="flex flex-col">
-                  <label className={carDetailStyles.formLabel}>
-                    Pickup Location
-                  </label>
-                  <div
-                    className={carDetailStyles.inputContainer(
-                      activeField === "pickupLocation"
-                    )}
-                  >
-                    <div className={carDetailStyles.inputIcon}>
-                      <FaMapMarkerAlt />
-                    </div>
-                    <input
-                      type="text"
-                      name="pickupLocation"
-                      placeholder="Enter pickup location"
-                      value={formData.pickupLocation}
-                      onChange={handleInputChange}
-                      onFocus={() => setActiveField("pickupLocation")}
-                      onBlur={() => setActiveField(null)}
-                      required
-                      className={carDetailStyles.textInputField}
-                    />
-                  </div>
-                </div>
+                {renderInput("pickupLocation", "text", "Enter pickup location", <MapPin className="w-5 h-5" />, "Pickup Location")}
 
-                <div className="flex flex-col">
-                  <label className={carDetailStyles.formLabel}>Full Name</label>
-                  <div
-                    className={carDetailStyles.inputContainer(
-                      activeField === "name"
-                    )}
-                  >
-                    <div className={carDetailStyles.inputIcon}>
-                      <FaUser />
-                    </div>
-                    <input
-                      type="text"
-                      name="name"
-                      placeholder="Your full name"
-                      value={formData.name}
-                      onChange={handleInputChange}
-                      onFocus={() => setActiveField("name")}
-                      onBlur={() => setActiveField(null)}
-                      required
-                      className={carDetailStyles.textInputField}
-                    />
-                  </div>
-                </div>
+                <div className="h-px bg-border my-6" />
+
+                <h3 className="text-lg font-semibold text-foreground mb-4">Driver Details</h3>
+
+                {renderInput("name", "text", "Full Name", <User className="w-5 h-5" />, "Full Name")}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="flex flex-col">
-                    <label className={carDetailStyles.formLabel}>
-                      Email Address
-                    </label>
-                    <div
-                      className={carDetailStyles.inputContainer(
-                        activeField === "email"
-                      )}
-                    >
-                      <div className={carDetailStyles.inputIcon}>
-                        <FaEnvelope />
-                      </div>
-                      <input
-                        type="email"
-                        name="email"
-                        placeholder="Your email"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        onFocus={() => setActiveField("email")}
-                        onBlur={() => setActiveField(null)}
-                        required
-                        className={carDetailStyles.textInputField}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col">
-                    <label className={carDetailStyles.formLabel}>
-                      Phone Number
-                    </label>
-                    <div
-                      className={carDetailStyles.inputContainer(
-                        activeField === "phone"
-                      )}
-                    >
-                      <div className={carDetailStyles.inputIcon}>
-                        <FaPhone />
-                      </div>
-                      <input
-                        type="tel"
-                        name="phone"
-                        placeholder="Your phone number"
-                        value={formData.phone}
-                        onChange={handleInputChange}
-                        onFocus={() => setActiveField("phone")}
-                        onBlur={() => setActiveField(null)}
-                        required
-                        className={carDetailStyles.textInputField}
-                      />
-                    </div>
-                  </div>
+                  {renderInput("email", "email", "Email Address", <Mail className="w-5 h-5" />, "Email")}
+                  {renderInput("phone", "tel", "Phone Number", <Phone className="w-5 h-5" />, "Phone")}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="flex flex-col">
-                    <label className={carDetailStyles.formLabel}>City</label>
-                    <div
-                      className={carDetailStyles.inputContainer(
-                        activeField === "city"
-                      )}
-                    >
-                      <div className={carDetailStyles.inputIcon}>
-                        <FaCity />
-                      </div>
-                      <input
-                        type="text"
-                        name="city"
-                        placeholder="Your city"
-                        value={formData.city}
-                        onChange={handleInputChange}
-                        onFocus={() => setActiveField("city")}
-                        onBlur={() => setActiveField(null)}
-                        required
-                        className={carDetailStyles.textInputField}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col">
-                    <label className={carDetailStyles.formLabel}>State</label>
-                    <div
-                      className={carDetailStyles.inputContainer(
-                        activeField === "state"
-                      )}
-                    >
-                      <div className={carDetailStyles.inputIcon}>
-                        <FaGlobeAsia />
-                      </div>
-                      <input
-                        type="text"
-                        name="state"
-                        placeholder="Your state"
-                        value={formData.state}
-                        onChange={handleInputChange}
-                        onFocus={() => setActiveField("state")}
-                        onBlur={() => setActiveField(null)}
-                        required
-                        className={carDetailStyles.textInputField}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col">
-                    <label className={carDetailStyles.formLabel}>
-                      ZIP Code
-                    </label>
-                    <div
-                      className={carDetailStyles.inputContainer(
-                        activeField === "zipCode"
-                      )}
-                    >
-                      <div className={carDetailStyles.inputIcon}>
-                        <FaMapPin />
-                      </div>
-                      <input
-                        type="text"
-                        name="zipCode"
-                        placeholder="ZIP/Postal code"
-                        value={formData.zipCode}
-                        onChange={handleInputChange}
-                        onFocus={() => setActiveField("zipCode")}
-                        onBlur={() => setActiveField(null)}
-                        required
-                        className={carDetailStyles.textInputField}
-                      />
-                    </div>
-                  </div>
+                  {renderInput("city", "text", "City", <Building className="w-5 h-5" />, "City")}
+                  {renderInput("state", "text", "State", <Globe className="w-5 h-5" />, "State")}
+                  {renderInput("zipCode", "text", "ZIP Code", <MapPin className="w-5 h-5" />, "ZIP Code")}
                 </div>
 
-                <div className={carDetailStyles.priceBreakdown}>
-                  <div className={carDetailStyles.priceRow}>
+                <div className="bg-muted/50 rounded-xl p-4 border border-border space-y-3">
+                  <div className="flex justify-between text-muted-foreground text-sm">
                     <span>Rate/day</span>
                     <span>${price}</span>
                   </div>
                   {formData.pickupDate && formData.returnDate && (
-                    <div className={carDetailStyles.priceRow}>
-                      <span>Days</span>
-                      <span>{days}</span>
+                    <div className="flex justify-between text-muted-foreground text-sm">
+                      <span>Duration</span>
+                      <span>{days} Days</span>
                     </div>
                   )}
-                  <div className={carDetailStyles.totalRow}>
-                    <span>Total</span>
-                    <span>${calculateTotal()}</span>
+                  <div className="h-px bg-border" />
+                  <div className="flex justify-between items-center">
+                    <span className="text-foreground font-medium">Total</span>
+                    <span className="text-2xl font-bold text-primary">${calculateTotal()}</span>
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={carDetailStyles.submitButton}
+                  className="w-full py-4 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 text-white font-bold text-lg shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-1 transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <FaCreditCard className="mr-2 group-hover:scale-110 transition-transform" />
-                  <span>
-                    {submitting ? "Confirming..." : "Confirm Booking"}
-                  </span>
+                  {submitting ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <CreditCard className="w-6 h-6" />
+                      Confirm Booking
+                    </>
+                  )}
                 </button>
+
+                <p className="text-center text-xs text-muted-foreground">
+                  By clicking above, you agree to our terms of service and cancellation policy.
+                </p>
               </form>
             </div>
           </div>

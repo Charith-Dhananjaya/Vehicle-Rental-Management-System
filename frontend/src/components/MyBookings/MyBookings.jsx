@@ -1,4 +1,4 @@
-// src/pages/MyBookings.jsx
+// src/components/MyBookings/MyBookings.jsx
 import React, {
   useState,
   useEffect,
@@ -9,20 +9,20 @@ import React, {
 import { Link } from "react-router-dom";
 import axios from "axios";
 import {
-  FaCar,
-  FaCalendarAlt,
-  FaMapMarkerAlt,
-  FaFilter,
-  FaTimes,
-  FaCheckCircle,
-  FaClock,
-  FaTimesCircle,
-  FaUser,
-  FaCreditCard,
-  FaReceipt,
-  FaArrowRight,
-} from "react-icons/fa";
-import { myBookingsStyles as s } from "../../assets/dummyStyles";
+  Car,
+  Calendar,
+  MapPin,
+  Filter,
+  X,
+  CheckCircle,
+  Clock,
+  XCircle,
+  User,
+  CreditCard,
+  Receipt,
+  ArrowRight,
+  AlertCircle
+} from "lucide-react";
 
 const API_BASE = "http://localhost:5000";
 const TIMEOUT = 15000;
@@ -43,10 +43,10 @@ const formatDate = (dateString) => {
   return Number.isNaN(d.getTime())
     ? String(dateString)
     : d.toLocaleDateString("en-US", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 };
 
 const formatPrice = (price) => {
@@ -132,9 +132,8 @@ const normalizeBooking = (booking) => {
       phone: booking.phone || safeAccess(() => booking.user?.phone) || "",
       address:
         address.street || address.city || address.state
-          ? `${address.street || ""}${address.city ? ", " + address.city : ""}${
-              address.state ? ", " + address.state : ""
-            }`
+          ? `${address.street || ""}${address.city ? ", " + address.city : ""}${address.state ? ", " + address.state : ""
+          }`
           : safeAccess(() => booking.user?.address) || "",
     },
     dates: { pickup: pickupDate, return: returnDate },
@@ -157,7 +156,6 @@ const normalizeBooking = (booking) => {
     raw: booking,
   };
 
-  // derive completed/upcoming from return date
   try {
     const now = new Date();
     const _return = new Date(normalized.dates.return);
@@ -171,14 +169,18 @@ const normalizeBooking = (booking) => {
   return normalized;
 };
 
-// ---------- Small presentational components ----------
+// ---------- Components ----------
 const FilterButton = ({ filterKey, currentFilter, icon, label, onClick }) => (
   <button
     type="button"
     onClick={() => onClick(filterKey)}
-    className={s.filterButton(currentFilter === filterKey, filterKey)}
+    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${currentFilter === filterKey
+      ? "bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-lg shadow-orange-500/20"
+      : "bg-card text-muted-foreground hover:bg-muted hover:text-primary border border-border"
+      }`}
   >
-    {icon} {label}
+    {icon && <span className="w-4 h-4">{icon}</span>}
+    {label}
   </button>
 );
 
@@ -186,22 +188,28 @@ const StatusBadge = ({ status }) => {
   const map = {
     completed: {
       text: "Completed",
-      color: "bg-green-500",
-      icon: <FaCheckCircle />,
+      className: "bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400 border-green-200 dark:border-green-500/30",
+      icon: <CheckCircle className="w-3 h-3" />,
     },
-    upcoming: { text: "Upcoming", color: "bg-blue-500", icon: <FaClock /> },
+    upcoming: {
+      text: "Upcoming",
+      className: "bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/30",
+      icon: <Clock className="w-3 h-3" />
+    },
     cancelled: {
       text: "Cancelled",
-      color: "bg-red-500",
-      icon: <FaTimesCircle />,
+      className: "bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-500/30",
+      icon: <XCircle className="w-3 h-3" />,
     },
-    default: { text: "Unknown", color: "bg-gray-500", icon: null },
+    default: {
+      text: "Unknown",
+      className: "bg-gray-100 dark:bg-gray-500/20 text-gray-700 dark:text-gray-400 border-gray-200 dark:border-gray-500/30",
+      icon: <AlertCircle className="w-3 h-3" />
+    },
   };
-  const { text, color, icon } = map[status] || map.default;
+  const { text, className, icon } = map[status] || map.default;
   return (
-    <div
-      className={`${color} text-white px-3 py-1 rounded-full inline-flex items-center gap-2 text-sm`}
-    >
+    <div className={`px-2 py-1 rounded-md border flex items-center gap-1.5 text-xs font-semibold ${className}`}>
       {icon}
       <span>{text}</span>
     </div>
@@ -210,69 +218,69 @@ const StatusBadge = ({ status }) => {
 
 const BookingCard = ({ booking, onViewDetails }) => {
   const days = daysBetween(booking.dates.pickup, booking.dates.return);
+
   return (
-    <div className={s.bookingCard}>
-      <div className={s.cardImageContainer}>
+    <div className="bg-card backdrop-blur-sm border border-border rounded-2xl overflow-hidden hover:border-primary/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5 group">
+      <div className="relative h-48 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10 opacity-60" />
         <img
           src={booking.car.image}
           alt={booking.car.make}
-          className={s.cardImage}
+          className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700"
+          onError={(e) => { e.target.src = "https://via.placeholder.com/800x450.png?text=No+Image"; }}
         />
+        <div className="absolute top-3 right-3 z-20">
+          <StatusBadge status={booking.status} />
+        </div>
       </div>
 
-      <div className={s.cardContent}>
-        <div className={s.cardHeader}>
+      <div className="p-5">
+        <div className="flex justify-between items-start mb-4">
           <div>
-            <h3 className={s.carTitle}>{booking.car.make}</h3>
-            <p className={s.carSubtitle}>
-              {booking.car.category} â€¢ {booking.car.year}
+            <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">{booking.car.make}</h3>
+            <p className="text-sm text-muted-foreground">
+              {booking.car.category} • {booking.car.year}
             </p>
           </div>
           <div className="text-right">
-            <p className={s.priceText}>{formatPrice(booking.price)}</p>
-            <p className={s.daysText}>
+            <p className="text-primary font-bold">{formatPrice(booking.price)}</p>
+            <p className="text-xs text-muted-foreground">
               for {days} {days > 1 ? "days" : "day"}
             </p>
           </div>
         </div>
 
-        <StatusBadge status={booking.status} />
-
-        <div className={s.detailSection}>
-          <div className={s.detailItem}>
-            <div className={s.detailIcon}>
-              <FaCalendarAlt />
-            </div>
+        <div className="space-y-3 mb-6 bg-muted/50 p-3 rounded-xl border border-border">
+          <div className="flex items-start gap-3">
+            <Calendar className="w-4 h-4 text-primary mt-0.5 shrink-0" />
             <div>
-              <p className={s.detailLabel}>Dates</p>
-              <p className={s.detailValue}>
-                {formatDate(booking.dates.pickup)} -{" "}
-                {formatDate(booking.dates.return)}
+              <p className="text-xs text-muted-foreground">Dates</p>
+              <p className="text-sm text-foreground">
+                {formatDate(booking.dates.pickup)} - {formatDate(booking.dates.return)}
               </p>
             </div>
           </div>
-
-          <div className={s.detailItem}>
-            <div className={s.detailIcon}>
-              <FaMapMarkerAlt />
-            </div>
+          <div className="flex items-start gap-3">
+            <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
             <div>
-              <p className={s.detailLabel}>Pickup Location</p>
-              <p className={s.detailValue}>{booking.location}</p>
+              <p className="text-xs text-muted-foreground">Pickup Location</p>
+              <p className="text-sm text-foreground truncate max-w-[200px]">{booking.location}</p>
             </div>
           </div>
         </div>
 
-        <div className={s.cardActions}>
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() => onViewDetails(booking)}
-            className={s.viewDetailsButton}
+            className="flex-1 py-2 rounded-lg bg-muted hover:bg-muted/80 text-foreground text-sm font-medium transition-colors flex items-center justify-center gap-2"
           >
-            <FaReceipt /> View Details
+            <Receipt className="w-4 h-4 text-muted-foreground" /> Details
           </button>
-          <Link to="/cars" className={s.bookAgainButton}>
-            <FaCar />
+          <Link
+            to="/cars"
+            className="flex-1 py-2 rounded-lg border border-primary/30 text-primary hover:bg-primary/10 text-sm font-medium transition-colors flex items-center justify-center gap-2"
+          >
             {booking.status === "upcoming" ? "Modify" : "Book Again"}
           </Link>
         </div>
@@ -286,169 +294,149 @@ const BookingModal = ({ booking, onClose, onCancel }) => {
   const pricePerDay = days > 0 ? booking.price / days : booking.price;
 
   return (
-    <div className={s.modalOverlay}>
-      <div className={s.modalContainer}>
-        <div className={s.modalContent}>
-          <div className={s.modalHeader}>
-            <h2 className={s.modalTitle}>
-              <FaReceipt className="text-orange-400" /> Booking Details
-            </h2>
-            <div className="flex items-center gap-2">
-              {booking.status === "upcoming" && (
-                <button
-                  type="button"
-                  onClick={() => onCancel(booking.id)}
-                  className={s.cancelButton}
-                >
-                  Cancel Booking
-                </button>
-              )}
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+      <div className="bg-background border border-border rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl relative">
+        {/* Modal Header */}
+        <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border p-6 flex justify-between items-center">
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <Receipt className="text-primary w-5 h-5" /> Booking Details
+          </h2>
+          <div className="flex items-center gap-3">
+            {booking.status === "upcoming" && (
               <button
                 type="button"
-                onClick={onClose}
-                className={s.modalCloseButton}
+                onClick={() => onCancel(booking.id)}
+                className="px-4 py-2 bg-destructive/10 text-destructive border border-destructive/20 rounded-lg hover:bg-destructive/20 text-sm font-medium transition-colors"
               >
-                <FaTimes />
+                Cancel Booking
               </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 bg-muted rounded-full text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
+        </div>
 
-          <div className={s.modalGrid}>
-            <div>
+        <div className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Left Column - Car Info */}
+          <div className="space-y-6">
+            <div className="relative rounded-xl overflow-hidden border border-border aspect-video">
               <img
                 src={booking.car.image}
                 alt={booking.car.make}
-                className={s.carImageModal}
+                className="w-full h-full object-cover"
+                onError={(e) => { e.target.src = "https://via.placeholder.com/800x450.png?text=No+Image"; }}
               />
+              <div className="absolute top-3 right-3">
+                <StatusBadge status={booking.status} />
+              </div>
             </div>
 
             <div>
-              <h3 className={s.carTitle}>{booking.car.make}</h3>
-              <div className={s.carTags}>
-                <span className={s.carTag}>{booking.car.category}</span>
-                <span className={s.carTag}>{booking.car.year}</span>
-                <span className={s.carTag}>{booking.car.seats} seats</span>
-                <span className={s.carTag}>{booking.car.transmission}</span>
+              <h3 className="text-2xl font-bold text-foreground mb-2">{booking.car.make}</h3>
+              <div className="flex flex-wrap gap-2 mb-6">
+                <span className="px-2 py-1 bg-muted rounded-md text-xs text-muted-foreground border border-border">{booking.car.category}</span>
+                <span className="px-2 py-1 bg-muted rounded-md text-xs text-muted-foreground border border-border">{booking.car.year}</span>
+                <span className="px-2 py-1 bg-muted rounded-md text-xs text-muted-foreground border border-border">{booking.car.seats} seats</span>
+                <span className="px-2 py-1 bg-muted rounded-md text-xs text-muted-foreground border border-border">{booking.car.transmission}</span>
               </div>
 
-              <div className={s.infoGrid}>
-                <div>
-                  <p className={s.infoLabel}>Fuel Type</p>
-                  <p className={s.infoValue}>{booking.car.fuelType}</p>
+              <div className="space-y-4">
+                <div className="flex justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                  <span className="text-muted-foreground text-sm">Price per day</span>
+                  <span className="text-foreground font-medium">{formatPrice(pricePerDay)}</span>
                 </div>
-                <div>
-                  <p className={s.infoLabel}>Mileage</p>
-                  <p className={s.infoValue}>{booking.car.mileage}</p>
-                </div>
-                <div>
-                  <p className={s.infoLabel}>Price per day</p>
-                  <p className={s.infoValue}>{formatPrice(pricePerDay)}</p>
-                </div>
-                <div>
-                  <p className={s.infoLabel}>Total Price</p>
-                  <p className={s.priceValue}>{formatPrice(booking.price)}</p>
+                <div className="flex justify-between p-3 bg-primary/10 rounded-lg border border-primary/20">
+                  <span className="text-primary text-sm">Total Price</span>
+                  <span className="text-primary font-bold text-lg">{formatPrice(booking.price)}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className={s.modalGrid}>
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold flex items-center gap-2">
-                <FaCalendarAlt className="text-orange-400" /> Booking Dates
-              </h3>
-              <div className={s.infoCard}>
-                <div className={s.infoRow}>
-                  <p className={s.infoLabel}>Pickup Date:</p>
-                  <p className={s.infoValue}>
-                    {formatDate(booking.dates.pickup)}
-                  </p>
+          {/* Right Column - Booking Details */}
+          <div className="space-y-8">
+            <div>
+              <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4 border-b border-border pb-2">Itinerary</h4>
+              <div className="space-y-4">
+                <div className="flex gap-4">
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0 text-primary">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Pick-up</p>
+                    <p className="text-foreground font-medium">{formatDate(booking.dates.pickup)}</p>
+                  </div>
                 </div>
-                <div className={s.infoRow}>
-                  <p className={s.infoLabel}>Return Date:</p>
-                  <p className={s.infoValue}>
-                    {formatDate(booking.dates.return)}
-                  </p>
+                <div className="flex gap-4">
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0 text-primary">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Return</p>
+                    <p className="text-foreground font-medium">{formatDate(booking.dates.return)}</p>
+                  </div>
                 </div>
-                <div className={`${s.infoRow} ${s.infoDivider}`}>
-                  <p className={s.infoLabel}>Duration:</p>
-                  <p className={s.infoValue}>{days} days</p>
+                <div className="flex gap-4">
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0 text-primary">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Duration</p>
+                    <p className="text-foreground font-medium">{days} Days</p>
+                  </div>
                 </div>
-              </div>
-
-              <h3 className="text-lg font-semibold flex items-center gap-2 mt-6">
-                <FaMapMarkerAlt className="text-orange-400" /> Location Details
-              </h3>
-              <div className={s.infoCard}>
-                <p className={s.infoLabel}>Pickup Location:</p>
-                <p className={s.infoValue}>{booking.location}</p>
+                <div className="flex gap-4">
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0 text-primary">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Location</p>
+                    <p className="text-foreground font-medium">{booking.location}</p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold flex items-center gap-2 mt-6">
-                <FaUser className="text-orange-400" /> User Information
-              </h3>
-              <div className={s.infoCard}>
-                <div className="mb-3">
-                  <p className={s.infoLabel}>Full Name:</p>
-                  <p className={s.infoValue}>{booking.user.name}</p>
+            <div>
+              <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-4 border-b border-border pb-2">Customer & Payment</h4>
+              <div className="space-y-4">
+                <div className="flex gap-4 items-center">
+                  <User className="w-5 h-5 text-muted-foreground" />
+                  <div>
+                    <p className="text-foreground text-sm font-medium">{booking.user.name}</p>
+                    <p className="text-muted-foreground text-xs">{booking.user.email}</p>
+                  </div>
                 </div>
-                <div className="mb-3">
-                  <p className={s.infoLabel}>Email:</p>
-                  <p className={s.infoValue}>{booking.user.email}</p>
-                </div>
-                <div className="mb-3">
-                  <p className={s.infoLabel}>Phone:</p>
-                  <p className={s.infoValue}>{booking.user.phone}</p>
-                </div>
-                <div>
-                  <p className={s.infoLabel}>Address:</p>
-                  <p className={s.infoValue}>{booking.user.address}</p>
-                </div>
-              </div>
-
-              <h3 className="text-lg font-semibold flex items-center gap-2 mt-6">
-                <FaCreditCard className="text-orange-400" /> Payment Details
-              </h3>
-              <div className={s.infoCard}>
-                <div className="mb-3">
-                  <p className={s.infoLabel}>Payment Method:</p>
-                  <p className={s.infoValue}>
-                    {booking.paymentMethod || "â€”"}
-                  </p>
-                </div>
-                <div>
-                  <p className={s.infoLabel}>Transaction ID:</p>
-                  <p className={s.infoValue}>
-                    {booking.paymentId || booking.raw?.sessionId || "â€”"}
-                  </p>
+                <div className="flex gap-4 items-center">
+                  <CreditCard className="w-5 h-5 text-muted-foreground" />
+                  <div>
+                    <p className="text-foreground text-sm font-medium">Payment via {booking.paymentMethod || "Card"}</p>
+                    <p className="text-muted-foreground text-xs">ID: {booking.paymentId || "—"}</p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className={s.infoCard}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className={s.infoLabel}>Booking Status:</p>
-                <StatusBadge status={booking.status} />
-              </div>
-              <div>
-                <p className={s.infoLabel}>Booking Date:</p>
-                <p className={s.infoValue}>{formatDate(booking.bookingDate)}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className={s.modalActions}>
-            <button type="button" onClick={onClose} className={s.closeButton}>
-              Close
-            </button>
-            <Link to="/cars" onClick={onClose} className={s.modalBookButton}>
-              Book Again <FaArrowRight className="text-sm" />
-            </Link>
-          </div>
+        <div className="p-6 border-t border-border flex justify-end gap-3 bg-muted/30">
+          <button
+            onClick={onClose}
+            className="px-6 py-2 rounded-xl bg-muted text-foreground font-medium hover:bg-muted/80 transition-colors"
+          >
+            Close
+          </button>
+          <Link
+            to="/cars"
+            className="px-6 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 text-white font-bold hover:from-orange-500 hover:to-amber-500 transition-all flex items-center"
+          >
+            Book Again <ArrowRight className="w-4 h-4 ml-2" />
+          </Link>
         </div>
       </div>
     </div>
@@ -457,9 +445,9 @@ const BookingModal = ({ booking, onClose, onCancel }) => {
 
 // ---------- Main page ----------
 const StatsCard = ({ value, label, color }) => (
-  <div className={s.statsCard}>
-    <div className={s.statsValue(color)}>{value}</div>
-    <p className={s.statsLabel}>{label}</p>
+  <div className="bg-card backdrop-blur-sm border border-border p-6 rounded-2xl flex flex-col items-center justify-center text-center shadow-lg shadow-gray-200/50 dark:shadow-none">
+    <div className={`text-4xl font-extrabold mb-1 ${color}`}>{value}</div>
+    <p className="text-muted-foreground text-sm font-medium">{label}</p>
   </div>
 );
 
@@ -496,10 +484,10 @@ const MyBookings = () => {
       const rawData = Array.isArray(response.data)
         ? response.data
         : response.data?.data ||
-          response.data?.bookings ||
-          response.data?.rows ||
-          response.data ||
-          [];
+        response.data?.bookings ||
+        response.data?.rows ||
+        response.data ||
+        [];
 
       const normalized = (Array.isArray(rawData) ? rawData : []).map(
         normalizeBooking
@@ -515,8 +503,8 @@ const MyBookings = () => {
       } else {
         setError(
           err.response?.data?.message ||
-            err.message ||
-            "Failed to load bookings"
+          err.message ||
+          "Failed to load bookings"
         );
       }
       setLoading(false);
@@ -548,7 +536,7 @@ const MyBookings = () => {
 
         const updated = normalizeBooking(
           response.data ||
-            response.data?.data || { _id: bookingId, status: "cancelled" }
+          response.data?.data || { _id: bookingId, status: "cancelled" }
         );
         setBookings((prev) =>
           prev.map((b) => (b.id === bookingId ? updated : b))
@@ -557,8 +545,8 @@ const MyBookings = () => {
       } catch (err) {
         alert(
           err.response?.data?.message ||
-            err.message ||
-            "Failed to cancel booking"
+          err.message ||
+          "Failed to cancel booking"
         );
       }
     },
@@ -572,10 +560,10 @@ const MyBookings = () => {
   );
 
   const filterButtons = [
-    { key: "all", label: "All Bookings", icon: <FaFilter /> },
-    { key: "upcoming", label: "Upcoming", icon: <FaClock /> },
-    { key: "completed", label: "Completed", icon: <FaCheckCircle /> },
-    { key: "cancelled", label: "Cancelled", icon: <FaTimes /> },
+    { key: "all", label: "All Bookings", icon: <Filter className="w-4 h-4" /> },
+    { key: "upcoming", label: "Upcoming", icon: <Clock className="w-4 h-4" /> },
+    { key: "completed", label: "Completed", icon: <CheckCircle className="w-4 h-4" /> },
+    { key: "cancelled", label: "Cancelled", icon: <XCircle className="w-4 h-4" /> },
   ];
 
   const openDetails = (b) => {
@@ -588,16 +576,18 @@ const MyBookings = () => {
   };
 
   return (
-    <div className={s.pageContainer}>
+    <div className="min-h-screen bg-background pt-24 px-4 sm:px-6 lg:px-8 pb-12 transition-colors duration-300">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
-          <h1 className={s.title}>My Bookings</h1>
-          <p className={s.subtitle}>
-            View and manage all your current and past car rental bookings
+          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground mb-4">
+            My <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">Bookings</span>
+          </h1>
+          <p className="text-muted-foreground max-w-2xl mx-auto">
+            View and manage all your current and past car rental trips.
           </p>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-3 mb-8">
+        <div className="flex flex-wrap justify-center gap-3 mb-12">
           {filterButtons.map((btn) => (
             <FilterButton
               key={btn.key}
@@ -612,17 +602,17 @@ const MyBookings = () => {
 
         {loading && (
           <div className="flex justify-center items-center py-20">
-            <div className={s.loadingSpinner} />
+            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         )}
 
         {!loading && error && (
-          <div className={s.errorContainer}>
-            <p className={s.errorText}>{error}</p>
+          <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-6 text-center max-w-lg mx-auto">
+            <p className="text-destructive mb-4">{error}</p>
             <button
               type="button"
               onClick={fetchBookings}
-              className={s.retryButton}
+              className="px-6 py-2 bg-destructive/20 text-destructive rounded-lg hover:bg-destructive/30 transition-colors font-medium"
             >
               Retry
             </button>
@@ -630,24 +620,24 @@ const MyBookings = () => {
         )}
 
         {!loading && !error && filteredBookings.length === 0 && (
-          <div className={s.emptyState}>
-            <div className={s.emptyIconContainer}>
-              <FaCar className={s.emptyIcon} />
+          <div className="text-center py-20 bg-card rounded-3xl border border-border max-w-xl mx-auto shadow-xl">
+            <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
+              <Car className="w-10 h-10 text-muted-foreground" />
             </div>
-            <h3 className={s.emptyTitle}>No bookings found</h3>
-            <p className={s.emptyText}>
+            <h3 className="text-xl font-bold text-foreground mb-2">No bookings found</h3>
+            <p className="text-muted-foreground max-w-sm mx-auto mb-8">
               {filter === "all"
                 ? "You haven't made any bookings yet. Browse our collection to get started!"
                 : `You don't have any ${filter} bookings.`}
             </p>
-            <Link to="/cars" className={s.browseButton}>
-              <FaCar /> Browse Cars
+            <Link to="/cars" className="inline-flex items-center px-6 py-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 text-white font-bold hover:shadow-lg hover:shadow-orange-500/20 transition-all">
+              <Car className="w-4 h-4 mr-2" /> Browse Fleet
             </Link>
           </div>
         )}
 
         {!loading && !error && filteredBookings.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredBookings.map((booking) => (
               <BookingCard
                 key={booking.id}
@@ -658,21 +648,21 @@ const MyBookings = () => {
           </div>
         )}
 
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="mt-16 pt-8 border-t border-border grid grid-cols-1 md:grid-cols-3 gap-6">
           <StatsCard
             value={bookings.length}
             label="Total Bookings"
-            color="text-orange-400"
+            color="text-orange-600"
           />
           <StatsCard
             value={bookings.filter((b) => b.status === "completed").length}
             label="Completed Trips"
-            color="text-green-400"
+            color="text-green-600"
           />
           <StatsCard
             value={bookings.filter((b) => b.status === "upcoming").length}
             label="Upcoming Trips"
-            color="text-blue-400"
+            color="text-blue-600"
           />
         </div>
       </div>

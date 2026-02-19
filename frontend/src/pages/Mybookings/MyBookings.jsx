@@ -3,14 +3,14 @@ import MyBookings from '../../components/MyBookings/MyBookings'
 import Navbar from '../../components/Navbar/Navbar'
 import Footer from '../../components/Footer/Footer'
 
-const Cars = () => {
+const MyBookingsPage = () => {
   return (
     <div>
-      <Navbar/>
-      <MyBookings/>
-      <Footer/>
+      <Navbar />
+      <MyBookings />
+      <Footer />
     </div>
   )
 }
 
-export default Cars
+export default MyBookingsPage

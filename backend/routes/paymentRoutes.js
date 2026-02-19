@@ -3,7 +3,9 @@ import { confirmPayment, createCheckoutSession } from "../controllers/paymentCon
 
 const paymentRouter = express.Router();
 
-paymentRouter.post("/create-checkout-session", createCheckoutSession);
+import { verifyToken } from "../middlewares/auth.js";
+
+paymentRouter.post("/create-checkout-session", verifyToken, createCheckoutSession);
 paymentRouter.get("/confirm", confirmPayment)
 
 export default paymentRouter;

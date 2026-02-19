@@ -10,7 +10,11 @@ import Login from "./pages/Login/Login";
 import SignUp from "./pages/SignUp/SignUp";
 import Contact from "./pages/Contact/Contact";
 import MyBookings from "./pages/Mybookings/MyBookings";
-import VerifyPaymentPage from "../VerifyPaymentPage"; // <- fixed import path
+import VerifyPaymentPage from "../VerifyPaymentPage";
+import AdminRoute from "./components/AdminRoute";
+import AddCar from "./pages/admin/AddCar";
+import ManageCar from "./pages/admin/ManageCar/ManageCar";
+import Booking from "./pages/admin/Booking/Booking";
 
 // ProtectedRoute Component
 const ProtectedRoute = ({ children }) => {
@@ -102,6 +106,32 @@ const App = () => {
         {/* Stripe success/cancel both handled by VerifyPaymentPage */}
         <Route path="/success" element={<VerifyPaymentPage />} />
         <Route path="/cancel" element={<VerifyPaymentPage />} />
+
+        {/* Admin Routes */}
+        <Route
+          path="/admin/add-car"
+          element={
+            <AdminRoute>
+              <AddCar />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/manage-cars"
+          element={
+            <AdminRoute>
+              <ManageCar />
+            </AdminRoute>
+          }
+        />
+        <Route
+          path="/admin/bookings"
+          element={
+            <AdminRoute>
+              <Booking />
+            </AdminRoute>
+          }
+        />
 
         {/* Fallback route — simple 404 behavior */}
         <Route path="*" element={<Navigate to="/" replace />} />

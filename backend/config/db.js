@@ -2,8 +2,17 @@ import mongoose from 'mongoose';
      import dotenv from 'dotenv';
      dotenv.config();
 
-     const { MONGO_USER, MONGO_PASS, MONGO_CLUSTER, MONGO_DB } = process.env;
-     const uri = `mongodb+srv://${MONGO_USER}:${MONGO_PASS}@${MONGO_CLUSTER}/${MONGO_DB}?retryWrites=true&w=majority`;
+     const { MONGO_URI, MONGO_USER, MONGO_PASS, MONGO_CLUSTER, MONGO_DB } = process.env;
+     
+     let uri = MONGO_URI;
+     if (!uri) {
+        uri = `mongodb+srv://${MONGO_USER}:${MONGO_PASS}@${MONGO_CLUSTER}/${MONGO_DB}?retryWrites=true&w=majority`;
+     } else {
+        // checks if URI ends with / and appends DB name if missing
+        if (uri.endsWith('/')) {
+            uri += (MONGO_DB || 'test');
+        }
+     }
 
      export const connectDB = async () => {
        try {

@@ -4,33 +4,35 @@ import User from '../models/userModel.js';
 
 const JWT_SECRET = 'your_jwt_secret_here';
 
-export default async function authMiddleware(req, res, next) {
-    // 1. Grab the Bearer token from Authorization header
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res
-            .status(401)
-            .json({ success: false, message: 'Not authorized, token missing' });
-    }
-    const token = authHeader.split(' ')[1];
-
-    // 2. Verify & attach user object
-    try {
-        
-        const payload = jwt.verify(token, JWT_SECRET);
-        const user = await User.findById(payload.id).select('-password');
-        if (!user) {
-            return res
-                .status(401)
-                .json({ success: false, message: 'User not found' });
+export const verifyToken = async (req, res, next) => {
+    let token;
+    if (
+        req.headers.authorization &&
+        req.headers.authorization.startsWith("Bearer")
+    ) {
+        try {
+            token = req.headers.authorization.split(" ")[1];
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            req.user = await User.findById(decoded.id).select("-password");
+            next();
+        } catch (error) {
+            console.error(error);
+            res.status(401).json({ message: "Not authorized, token failed" });
         }
-        req.user = user;
-        next();
-    } catch (err) {
-        console.error('JWT verification failed:', err);
-        return res
-            .status(401)
-            .json({ success: false, message: 'Token invalid or expired' });
     }
-}
+
+    if (!token) {
+        res.status(401).json({ message: "Not authorized, no token" });
+    }
+};
+
+export const admin = (req, res, next) => {
+    if (req.user && req.user.role === "admin") {
+        next();
+    } else {
+        res.status(403).json({ message: "Not authorized as an admin" });
+    }
+};
+
+export default verifyToken;
 

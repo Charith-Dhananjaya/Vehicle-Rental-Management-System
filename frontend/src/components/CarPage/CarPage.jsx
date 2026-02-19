@@ -2,15 +2,16 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  FaCar,
-  FaGasPump,
-  FaArrowRight,
-  FaTachometerAlt,
-  FaUserFriends,
-  FaShieldAlt,
-} from "react-icons/fa";
+  Users,
+  Fuel,
+  Gauge,
+  CheckCircle,
+  Zap,
+  Search,
+  ArrowRight,
+  Filter
+} from "lucide-react";
 import axios from "axios";
-import { carPageStyles } from "../../assets/dummyStyles";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const startOfDay = (d) => {
@@ -18,7 +19,6 @@ const startOfDay = (d) => {
   x.setHours(0, 0, 0, 0);
   return x;
 };
-// ceil so partial days count as next day
 const daysBetween = (from, to) =>
   Math.ceil((startOfDay(to) - startOfDay(from)) / MS_PER_DAY);
 
@@ -26,18 +26,15 @@ const CarPage = () => {
   const navigate = useNavigate();
 
   const [cars, setCars] = useState([]);
+  const [filteredCars, setFilteredCars] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
 
   const abortControllerRef = useRef(null);
-
-  // base URL for API (use env var in production)
   const base = "http://localhost:5000";
-
-  // number of cars to fetch (backend should accept limit param)
-  const limit = 12;
-
-  // fallback image (served from backend uploads or remote placeholder)
+  const limit = 100; // Fetch more to allow client-side filtering
   const fallbackImage = `${base}/uploads/default-car.png`;
 
   useEffect(() => {
@@ -46,13 +43,34 @@ const CarPage = () => {
       if (abortControllerRef.current) {
         try {
           abortControllerRef.current.abort();
-        } catch (e) {
-          // ignore
-        }
+        } catch (e) { }
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    let result = cars;
+
+    if (searchTerm) {
+      const lower = searchTerm.toLowerCase();
+      result = result.filter(
+        (c) =>
+          (c.make && c.make.toLowerCase().includes(lower)) ||
+          (c.model && c.model.toLowerCase().includes(lower)) ||
+          (c.name && c.name.toLowerCase().includes(lower))
+      );
+    }
+
+    if (categoryFilter !== "All") {
+      result = result.filter(
+        (c) =>
+          (c.category && c.category.toLowerCase() === categoryFilter.toLowerCase()) ||
+          (c.type && c.type.toLowerCase() === categoryFilter.toLowerCase())
+      );
+    }
+
+    setFilteredCars(result);
+  }, [searchTerm, categoryFilter, cars]);
 
   const fetchCars = async () => {
     setLoading(true);
@@ -60,7 +78,7 @@ const CarPage = () => {
     if (abortControllerRef.current) {
       try {
         abortControllerRef.current.abort();
-      } catch (e) {}
+      } catch (e) { }
     }
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -73,18 +91,14 @@ const CarPage = () => {
       });
 
       const json = res.data;
-      setCars(Array.isArray(json.data) ? json.data : json.data ?? json);
+      const data = Array.isArray(json.data) ? json.data : json.data ?? json;
+      setCars(data);
+      setFilteredCars(data);
     } catch (err) {
-      const isCanceled =
-        err?.code === "ERR_CANCELED" ||
-        (axios.isCancel && axios.isCancel(err)) ||
-        err?.name === "CanceledError";
-      if (isCanceled) return;
-
-      console.error("Failed to fetch cars:", err);
-      setError(
-        err?.response?.data?.message || err.message || "Failed to load cars"
-      );
+      if (!axios.isCancel(err)) {
+        console.error("Failed to fetch cars:", err);
+        setError("Failed to load cars");
+      }
     } finally {
       setLoading(false);
     }
@@ -95,24 +109,21 @@ const CarPage = () => {
     if (Array.isArray(image)) image = image[0];
     if (typeof image !== "string") return "";
 
-    const trimmed = image.trim();
+    const trimmed = image.trim().replace(/\\/g, "/");
     if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
       return trimmed;
     }
-    if (trimmed.startsWith("/")) {
-      return `${base}${trimmed}`;
-    }
-    return `${base}/uploads/${trimmed}`;
-  };
 
-  const handleImageError = (e) => {
-    const img = e?.target;
-    if (!img) return;
-    // prevent infinite loop if fallback also fails
-    img.onerror = null;
-    img.src = fallbackImage;
-    img.alt = img.alt || "Image not available";
-    img.style.objectFit = img.style.objectFit || "cover";
+    // Extract filename if path contains "uploads/"
+    let filename = trimmed;
+    const parts = trimmed.split("/uploads/");
+    if (parts.length > 1) {
+      filename = parts[parts.length - 1];
+    }
+    // Remove leading slashes
+    filename = filename.replace(/^\/+/, "");
+
+    return `${base}/uploads/${filename}`;
   };
 
   const formatDate = (dateStr) => {
@@ -135,12 +146,8 @@ const CarPage = () => {
     return `${n} ${pluralForm ?? singular + "s"}`;
   };
 
-  // Compute canonical availability:
-  // - prefer car.bookings (if present): find any booking that covers today -> booked until booking.return
-  // - otherwise fallback to car.availability provided by backend
   const computeEffectiveAvailability = (car) => {
     const today = new Date();
-
     if (Array.isArray(car.bookings) && car.bookings.length) {
       const overlapping = car.bookings
         .map((b) => {
@@ -174,12 +181,10 @@ const CarPage = () => {
           source: "availability",
         };
       }
-
       if (
         car.availability.state === "available_until_reservation" &&
         Number(car.availability.daysAvailable ?? -1) === 0
       ) {
-        // reservation starts today -> treat as booked
         return {
           state: "booked",
           until: car.availability.until ?? null,
@@ -187,14 +192,11 @@ const CarPage = () => {
           nextBookingStarts: car.availability.nextBookingStarts,
         };
       }
-
       return { ...car.availability, source: "availability" };
     }
-
     return { state: "fully_available", source: "none" };
   };
 
-  // Given an 'until' ISO date, compute day-after available date + daysUntilAvailable
   const computeAvailableMeta = (untilIso) => {
     if (!untilIso) return null;
     try {
@@ -210,13 +212,12 @@ const CarPage = () => {
     }
   };
 
-  // Render availability badge — prefer showing concrete available date when booked
   const renderAvailabilityBadge = (rawAvailability, car) => {
     const effective = computeEffectiveAvailability(car);
 
     if (!effective) {
       return (
-        <span className="px-2 py-1 text-xs rounded-md bg-green-50 text-green-700">
+        <span className="px-2 py-1 text-xs rounded-md bg-green-500/20 text-green-400 border border-green-500/30">
           Available
         </span>
       );
@@ -228,30 +229,29 @@ const CarPage = () => {
         if (meta && meta.availableIso) {
           return (
             <div className="flex flex-col items-end">
-              <span className="px-2 py-1 text-xs rounded-md bg-red-50 text-red-700 font-semibold">
-                Booked — available on {formatDate(meta.availableIso)}
+              <span className="px-2 py-1 text-xs rounded-md bg-destructive/20 text-destructive border border-destructive/30 font-semibold">
+                Booked
               </span>
-              <small className="text-xs text-gray-400 mt-1">
-                until {formatDate(effective.until)}
+              <small className="text-xs text-muted-foreground mt-1">
+                Avail: {formatDate(meta.availableIso)}
               </small>
             </div>
           );
         }
         return (
           <div className="flex flex-col items-end">
-            <span className="px-2 py-1 text-xs rounded-md bg-red-50 text-red-700 font-semibold">
+            <span className="px-2 py-1 text-xs rounded-md bg-destructive/20 text-destructive border border-destructive/30 font-semibold">
               Booked
             </span>
-            <small className="text-xs text-gray-400 mt-1">
+            <small className="text-xs text-muted-foreground mt-1">
               until {formatDate(effective.until)}
             </small>
           </div>
         );
       }
-      // booked but no until info
       return (
         <div className="flex flex-col items-end">
-          <span className="px-2 py-1 text-xs rounded-md bg-red-50 text-red-700 font-semibold">
+          <span className="px-2 py-1 text-xs rounded-md bg-destructive/20 text-destructive border border-destructive/30 font-semibold">
             Booked
           </span>
         </div>
@@ -263,12 +263,12 @@ const CarPage = () => {
       if (!Number.isFinite(days) || days < 0) {
         return (
           <div className="flex flex-col items-end">
-            <span className="px-2 py-1 text-xs rounded-md bg-amber-50 text-amber-800 font-semibold">
+            <span className="px-2 py-1 text-xs rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold">
               Available
             </span>
             {effective.nextBookingStarts && (
-              <small className="text-xs text-gray-400 mt-1">
-                from {formatDate(effective.nextBookingStarts)}
+              <small className="text-xs text-muted-foreground mt-1">
+                Booked from {formatDate(effective.nextBookingStarts)}
               </small>
             )}
           </div>
@@ -277,34 +277,23 @@ const CarPage = () => {
       if (days === 0) {
         return (
           <div className="flex flex-col items-end">
-            <span className="px-2 py-1 text-xs rounded-md bg-red-50 text-red-700 font-semibold">
-              Booked — starts today
+            <span className="px-2 py-1 text-xs rounded-md bg-destructive/20 text-destructive border border-destructive/30 font-semibold">
+              Booked (Starts Today)
             </span>
-            {effective.nextBookingStarts && (
-              <small className="text-xs text-gray-400 mt-1">
-                from {formatDate(effective.nextBookingStarts)}
-              </small>
-            )}
           </div>
         );
       }
       return (
         <div className="flex flex-col items-end">
-          <span className="px-2 py-1 text-xs rounded-md bg-amber-50 text-amber-800 font-semibold">
-            Available — reserved in {plural(days, "day")}
+          <span className="px-2 py-1 text-xs rounded-md bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold">
+            Available ({days} {plural(days, "day")})
           </span>
-          {effective.nextBookingStarts && (
-            <small className="text-xs text-gray-400 mt-1">
-              from {formatDate(effective.nextBookingStarts)}
-            </small>
-          )}
         </div>
       );
     }
 
-    // fully_available or fallback
     return (
-      <span className="px-2 py-1 text-xs rounded-md bg-green-50 text-green-700">
+      <span className="px-2 py-1 text-xs rounded-md bg-green-500/20 text-green-400 border border-green-500/30">
         Available
       </span>
     );
@@ -323,152 +312,135 @@ const CarPage = () => {
     navigate(`/cars/${id}`, { state: { car } });
   };
 
+  const uniqueCategories = ["All", ...new Set(cars.map(c => c.category || c.type || "Sedan"))];
+
   return (
-    <div className={carPageStyles.pageContainer}>
-      {/* Main Content */}
-      <div className={carPageStyles.contentContainer}>
-        <div className={carPageStyles.headerContainer}>
-          <div className={carPageStyles.headerDecoration}></div>
-          <h1 className={carPageStyles.title}>Premium Car Collection</h1>
-          <p className={carPageStyles.subtitle}>
-            Discover our exclusive fleet of luxury vehicles. Each car is
-            meticulously maintained and ready for your journey.
+    <div className="min-h-screen bg-background pt-24 px-4 sm:px-6 lg:px-8 pb-12 transition-colors duration-300">
+      {/* Header & Filter Section */}
+      <div className="max-w-7xl mx-auto mb-12">
+        <div className="text-center mb-10">
+          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground mb-4">
+            Premium <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">Fleet</span>
+          </h1>
+          <p className="text-muted-foreground max-w-2xl mx-auto">
+            Choose from our exclusive collection of high-performance and luxury vehicles.
           </p>
         </div>
 
-        {/* Grid */}
-        <div className={carPageStyles.gridContainer}>
-          {loading &&
-            // show skeleton placeholders when loading
-            Array.from({ length: limit }).map((_, i) => (
-              <div key={`skeleton-${i}`} className={carPageStyles.carCard}>
-                <div className={carPageStyles.glowEffect}></div>
-                <div className={carPageStyles.imageContainer}>
-                  <div className="w-full h-full bg-gray-200 animate-pulse" />
+        <div className="bg-card backdrop-blur-sm p-4 rounded-2xl border border-border flex flex-col md:flex-row gap-4 items-center justify-between shadow-lg">
+          <div className="relative w-full md:w-96">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
+            <input
+              type="text"
+              placeholder="Search by make, model..."
+              className="w-full bg-muted/50 border border-border rounded-xl pl-10 pr-4 py-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder-muted-foreground"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
+            <Filter className="text-muted-foreground w-5 h-5 mr-2 shrink-0" />
+            {uniqueCategories.slice(0, 5).map(cat => (
+              <button
+                key={cat}
+                onClick={() => setCategoryFilter(cat)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${categoryFilter === cat
+                  ? 'bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-lg'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground'
+                  }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Car Grid */}
+      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {loading && Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className="bg-card rounded-2xl h-96 animate-pulse border border-border"></div>
+        ))}
+
+        {!loading && filteredCars.length === 0 && (
+          <div className="col-span-full text-center py-20">
+            <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+              <Search className="w-10 h-10 text-muted-foreground" />
+            </div>
+            <h3 className="text-xl font-bold text-foreground">No cars found</h3>
+            <p className="text-muted-foreground mt-2">Try adjusting your search or filters.</p>
+          </div>
+        )}
+
+        {!loading && filteredCars.map((car, idx) => {
+          const id = car._id ?? car.id ?? idx;
+          const carName = `${car.make || ""} ${car.model || ""}`.trim() || car.name || "Unnamed";
+          const imageSrc = buildImageSrc(car.image) || fallbackImage;
+          const disabled = isBookDisabled(car);
+
+          return (
+            <div
+              key={id}
+              className="group relative bg-card backdrop-blur-sm rounded-2xl overflow-hidden border border-border hover:border-primary/50 transition-all duration-300 hover:-translate-y-2 shadow-lg hover:shadow-xl hover:shadow-primary/10"
+            >
+              <div className="relative h-56 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10 opacity-60" />
+                <img
+                  src={imageSrc}
+                  alt={carName}
+                  onError={(e) => { e.target.src = fallbackImage; }}
+                  className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-700 ease-out"
+                />
+                <div className="absolute top-4 right-4 z-20">
+                  {renderAvailabilityBadge(car.availability, car)}
                 </div>
-                <div className={carPageStyles.cardContent}>
-                  <div className="h-6 bg-gray-200 rounded w-3/4 mb-2 animate-pulse" />
-                  <div className="h-4 bg-gray-200 rounded w-1/3 mb-4 animate-pulse" />
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="h-6 bg-gray-200 rounded animate-pulse" />
-                    <div className="h-6 bg-gray-200 rounded animate-pulse" />
-                  </div>
-                  <div className="h-10 bg-gray-200 rounded mt-4 animate-pulse" />
+                <div className="absolute top-4 left-4 z-20">
+                  <span className="px-3 py-1 bg-black/60 backdrop-blur-md text-white text-xs font-bold rounded-full border border-white/10">
+                    {car.category || "Sedan"}
+                  </span>
+                </div>
+                <div className="absolute bottom-4 left-4 z-20">
+                  <h3 className="text-xl font-bold text-white mb-1">{carName}</h3>
+                  <p className="text-orange-400 font-bold">₹{car.dailyRate}/day</p>
                 </div>
               </div>
-            ))}
 
-          {!loading && error && (
-            <div className="col-span-full text-center text-red-600">
-              {error}
-            </div>
-          )}
-
-          {!loading && !error && cars.length === 0 && (
-            <div className="col-span-full text-center">No cars available.</div>
-          )}
-
-          {!loading &&
-            cars.map((car, idx) => {
-              const id = car._id ?? car.id ?? idx;
-              const carName =
-                `${car.make || car.name || ""} ${car.model || ""}`.trim() ||
-                car.name ||
-                "Unnamed";
-              const imageSrc = buildImageSrc(car.image) || fallbackImage;
-              const disabled = isBookDisabled(car);
-
-              return (
-                <div key={id} className={carPageStyles.carCard}>
-                  <div className={carPageStyles.glowEffect}></div>
-
-                  <div className={carPageStyles.imageContainer}>
-                    <div className="absolute inset-0 z-10" />
-                    <img
-                      src={imageSrc}
-                      alt={carName}
-                      onError={handleImageError}
-                      className={carPageStyles.carImage}
-                    />
-
-                    {/* availability badge at top-right of card */}
-                    <div className="absolute right-4 top-4 z-20">
-                      {renderAvailabilityBadge(car.availability, car)}
-                    </div>
-
-                    <div className={carPageStyles.priceBadge}>
-                      ₹{car.dailyRate ?? car.price ?? car.pricePerDay ?? "—"}
-                      /day
-                    </div>
+              <div className="p-6">
+                <div className="grid grid-cols-2 gap-4 mb-6">
+                  <div className="flex items-center text-muted-foreground text-sm">
+                    <Users className="w-4 h-4 mr-2 text-primary" />
+                    {car.seats || 4} Seats
                   </div>
-
-                  <div className={carPageStyles.cardContent}>
-                    <div className={carPageStyles.headerRow}>
-                      <div>
-                        <h3 className={carPageStyles.carName}>{carName}</h3>
-                        <p className={carPageStyles.carType}>
-                          {car.category ?? car.type ?? "Sedan"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className={carPageStyles.specsGrid}>
-                      <div className={carPageStyles.specItem}>
-                        <div className={carPageStyles.specIconContainer}>
-                          <FaUserFriends className="text-sky-400" />
-                        </div>
-                        <span>{car.seats ?? "4"} Seats</span>
-                      </div>
-
-                      <div className={carPageStyles.specItem}>
-                        <div className={carPageStyles.specIconContainer}>
-                          <FaGasPump className="text-amber-400" />
-                        </div>
-                        <span>{car.fuelType ?? car.fuel ?? "Gasoline"}</span>
-                      </div>
-
-                      <div className={carPageStyles.specItem}>
-                        <div className={carPageStyles.specIconContainer}>
-                          <FaTachometerAlt className="text-emerald-400" />
-                        </div>
-                        <span>{car.mileage ? `${car.mileage} kmpl` : "—"}</span>
-                      </div>
-
-                      <div className={carPageStyles.specItem}>
-                        <div className={carPageStyles.specIconContainer}>
-                          <FaShieldAlt className="text-purple-400" />
-                        </div>
-                        <span>Premium</span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleBook(car, id)}
-                      className={`${carPageStyles.bookButton} ${
-                        disabled ? "opacity-60 cursor-not-allowed" : ""
-                      }`}
-                      aria-label={`Book ${carName}`}
-                      title={
-                        disabled
-                          ? "This car is currently booked or unavailable"
-                          : `Book ${carName}`
-                      }
-                      disabled={disabled}
-                    >
-                      <span className={carPageStyles.buttonText}>
-                        {disabled ? "Unavailable" : "Book Now"}
-                      </span>
-                      <FaArrowRight className={carPageStyles.buttonIcon} />
-                    </button>
+                  <div className="flex items-center text-muted-foreground text-sm">
+                    <Fuel className="w-4 h-4 mr-2 text-primary" />
+                    {car.fuelType || "Petrol"}
+                  </div>
+                  <div className="flex items-center text-muted-foreground text-sm">
+                    <CheckCircle className="w-4 h-4 mr-2 text-primary" />
+                    {car.transmission || "Auto"}
+                  </div>
+                  <div className="flex items-center text-muted-foreground text-sm">
+                    <Gauge className="w-4 h-4 mr-2 text-primary" />
+                    {car.mileage ? `${car.mileage}km` : "—"}
                   </div>
                 </div>
-              );
-            })}
-        </div>
 
-        {/* Floating decorative elements */}
-        <div className={carPageStyles.decor1}></div>
-        <div className={carPageStyles.decor2}></div>
+                <button
+                  onClick={() => handleBook(car, id)}
+                  disabled={disabled}
+                  className={`w-full py-3 rounded-xl font-bold shadow-lg flex items-center justify-center transition-all ${disabled
+                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    : 'bg-gradient-to-r from-orange-600 to-amber-600 text-white hover:from-orange-500 hover:to-amber-500 hover:shadow-primary/25'
+                    }`}
+                >
+                  {disabled ? "Unavailable" : "Book Now"}
+                  {!disabled && <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />}
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

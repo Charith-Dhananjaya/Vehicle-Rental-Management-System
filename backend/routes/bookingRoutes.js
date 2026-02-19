@@ -9,16 +9,15 @@ import {
 
 } from '../controllers/bookingController.js';
 import { upload } from '../middlewares/upload.js';
-import authMiddleware from '../middlewares/auth.js';
+import { verifyToken, admin } from '../middlewares/auth.js';
 
 const bookingRouter = express.Router();
 
-bookingRouter.post('/',authMiddleware, upload.single('carImage'), createBooking);
-bookingRouter.get('/', getBookings);
-bookingRouter.get('/mybooking',authMiddleware,getMyBookings);
-bookingRouter.put('/:id', upload.single('carImage'), updateBooking);
-bookingRouter.patch('/:id/status', updateBookingStatus);
-bookingRouter.delete('/:id', deleteBooking);
-
+bookingRouter.post('/', verifyToken, upload.single('carImage'), createBooking);
+bookingRouter.get('/', verifyToken, admin, getBookings); // Admin only
+bookingRouter.get('/mybooking', verifyToken, getMyBookings);
+bookingRouter.put('/:id', verifyToken, admin, upload.single('carImage'), updateBooking); // Admin
+bookingRouter.patch('/:id/status', verifyToken, admin, updateBookingStatus); // Admin
+bookingRouter.delete('/:id', verifyToken, admin, deleteBooking); // Admin
 
 export default bookingRouter;

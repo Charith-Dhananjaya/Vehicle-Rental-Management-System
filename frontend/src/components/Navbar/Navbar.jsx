@@ -1,352 +1,270 @@
-// src/components/Navbar.jsx
-import React, { useState, useEffect, useCallback, useRef } from "react";
+// src/components/Navbar/Navbar.jsx
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { FaBars, FaTimes, FaUser, FaSignOutAlt } from "react-icons/fa";
+import { Menu, X, Home, Car, Phone, CalendarCheck, User, LogOut, ChevronRight, Zap, Sun, Moon } from "lucide-react";
 import logo from "../../assets/logocar.png";
-import { navbarStyles as styles } from "../../assets/dummyStyles";
 import axios from "axios";
-
-const LOGOUT_ENDPOINT = "/api/auth/logout";
+import { useTheme } from "../../context/ThemeContext";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(
-    () => !!localStorage.getItem("token")
-  );
-  const [user, setUser] = useState(() => {
-    try {
-      const raw = localStorage.getItem("user");
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const menuRef = useRef(null);
   const buttonRef = useRef(null);
-  const abortRef = useRef(null);
+  const { theme, toggleTheme } = useTheme();
 
-  const base = "http://localhost:5000";
-  const api = axios.create({
-    baseURL: base,
-    headers: { Accept: "application/json" },
-  });
-
-  const navLinks = [
-    { to: "/", label: "Home" },
-    { to: "/cars", label: "Cars" },
-    { to: "/contact", label: "Contact" },
-    { to: "/bookings", label: "My Bookings" },
-  ];
+  const [userRole, setUserRole] = useState(null);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const validateToken = useCallback(
-    async (signal) => {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setIsLoggedIn(false);
-        setUser(null);
-        return;
-      }
-
-      try {
-        const res = await api.get(ME_ENDPOINT, {
-          signal,
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        const profile = res?.data?.user ?? res?.data ?? null;
-        if (profile) {
-          setIsLoggedIn(true);
-          setUser(profile);
-          try {
-            localStorage.setItem("user", JSON.stringify(profile));
-          } catch {}
-        } else {
-          setIsLoggedIn(true);
-          setUser(null);
-        }
-      } catch (err) {
-        if (
-          axios.isAxiosError(err) &&
-          err.response &&
-          err.response.status === 401
-        ) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
-          setIsLoggedIn(false);
-          setUser(null);
-        } else {
-          setUser(null);
-        }
-      }
-    },
-    [api]
-  );
-
-  useEffect(() => {
-    if (abortRef.current) {
-      try {
-        abortRef.current.abort();
-      } catch {}
-    }
-    const controller = new AbortController();
-    abortRef.current = controller;
-    validateToken(controller.signal);
-
-    return () => {
-      try {
-        controller.abort();
-      } catch {}
-      abortRef.current = null;
-    };
-  }, [validateToken]);
-
-  useEffect(() => {
-    const handleStorageChange = (ev) => {
-      if (ev.key === "token" || ev.key === "user") {
-        if (abortRef.current) {
-          try {
-            abortRef.current.abort();
-          } catch {}
-        }
-        const controller = new AbortController();
-        abortRef.current = controller;
-        validateToken(controller.signal);
-      }
-    };
-    window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
-  }, [validateToken]);
-
-  const handleLogout = useCallback(async () => {
     const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        await api.post(
-          LOGOUT_ENDPOINT,
-          {},
-          {
-            headers: { Authorization: `Bearer ${token}` },
-            timeout: 2000,
-          }
-        );
-      } catch {}
-    }
-
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setIsLoggedIn(false);
-    setUser(null);
-    setIsOpen(false);
-
-    navigate("/", { replace: true });
-  }, [api, navigate]);
-
-  useEffect(() => {
-    setIsOpen(false);
-    setIsLoggedIn(!!localStorage.getItem("token"));
-    try {
-      const raw = localStorage.getItem("user");
-      setUser(raw ? JSON.parse(raw) : null);
-    } catch {
-      setUser(null);
-    }
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    setIsLoggedIn(!!token);
+    setUserRole(user?.role || null);
   }, [location]);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
       if (
         isOpen &&
         menuRef.current &&
         buttonRef.current &&
-        !menuRef.current.contains(event.target) &&
-        !buttonRef.current.contains(event.target)
+        !menuRef.current.contains(e.target) &&
+        !buttonRef.current.contains(e.target)
       ) {
         setIsOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleKey = (e) => {
-      if (e.key === "Escape" && isOpen) setIsOpen(false);
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) setIsOpen(false);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  const isActive = (path) => {
-    if (path === "/") return location.pathname === "/";
-    return location.pathname.startsWith(path);
+  const handleLogout = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (token) {
+        await axios.post("http://localhost:5000/api/auth/logout", {}, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+    } catch (e) {
+      console.error("Logout failed", e);
+    }
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setIsLoggedIn(false);
+    navigate("/", { replace: true });
   };
 
+  const navLinks = [
+    { path: "/", icon: Home, label: "Home" },
+    { path: "/cars", icon: Car, label: "Fleet" },
+    { path: "/bookings", icon: CalendarCheck, label: "Bookings" },
+    { path: "/contact", icon: Phone, label: "Contact" },
+  ];
+
   return (
-    <nav
-      className={`${styles.nav.base} ${
-        scrolled ? styles.nav.scrolled : styles.nav.notScrolled
-      }`}
-      aria-label="Main navigation"
-    >
+    <nav className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${scrolled ? "py-2" : "py-4 md:py-6"}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-center">
-          <div
-            className={`${styles.floatingNav.base} ${
-              scrolled
-                ? styles.floatingNav.scrolled
-                : styles.floatingNav.notScrolled
-            }`}
-            role="region"
-            aria-roledescription="navigation"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <Link to="/" className="flex items-center">
-                <div className={styles.logoContainer}>
-                  <img
-                    src={logo}
-                    alt="MotoNest logo"
-                    className="h-[1em] w-auto block"
-                    style={{ display: "block", objectFit: "contain" }}
-                  />
-                  <span className={styles.logoText}>MotoNest</span>
-                </div>
-              </Link>
+        <div className={`
+            relative rounded-2xl transition-all duration-300 border
+            ${scrolled
+            ? "bg-background/80 backdrop-blur-xl border-border shadow-lg"
+            : "bg-transparent border-transparent shadow-none"
+          }
+        `}>
+          <div className="px-4 md:px-6 py-3 flex items-center justify-between">
 
-              <div className={styles.navLinksContainer}>
-                <div className={styles.navLinksInner}>
-                  {navLinks.map((link, index) => (
-                    <React.Fragment key={link.to}>
-                      <Link
-                        to={link.to}
-                        className={`${styles.navLink.base} ${
-                          isActive(link.to)
-                            ? styles.navLink.active
-                            : styles.navLink.inactive
-                        }`}
-                      >
-                        {link.label}
-                      </Link>
-
-                      {index < navLinks.length - 1 && (
-                        <div className={styles.separator} aria-hidden="true" />
-                      )}
-                    </React.Fragment>
-                  ))}
-                </div>
+            {/* Logo */}
+            <Link to="/" className="flex items-center gap-3 group">
+              <div className="relative">
+                <div className="absolute inset-0 bg-primary/20 blur-md rounded-full group-hover:bg-primary/30 transition-all" />
+                <img
+                  src={logo}
+                  alt="MotoNest"
+                  className={`h-10 w-auto relative z-10 object-contain transition-transform group-hover:scale-105 ${theme === 'dark' ? 'invert brightness-0' : 'brightness-0'}`}
+                />
               </div>
+              <span className="text-xl md:text-2xl font-bold text-foreground tracking-tight">
+                Moto<span className="text-primary">Nest</span>
+              </span>
+            </Link>
 
-              <div className={styles.userActions}>
+            {/* Desktop Nav */}
+            <div className="hidden md:flex items-center gap-1 bg-background/50 backdrop-blur-md rounded-full p-1 border border-border shadow-inner">
+              {navLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = location.pathname === link.path;
+                return (
+                  <Link
+                    key={link.path}
+                    to={link.path}
+                    className={`
+                                    flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300
+                                    ${isActive
+                        ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+                        : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                      }
+                                `}
+                  >
+                    <Icon className={`w-4 h-4 ${isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"}`} />
+                    {link.label}
+                  </Link>
+                );
+              })}
+              {userRole === 'admin' && (
+                <Link
+                  to="/admin/add-car"
+                  className={`
+                                    flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300
+                                    ${location.pathname.startsWith('/admin')
+                      ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                    }
+                                `}
+                >
+                  <Zap className={`w-4 h-4 ${location.pathname.startsWith('/admin') ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"}`} />
+                  Dashboard
+                </Link>
+              )}
+            </div>
+
+            {/* Auth, Theme & Mobile Toggle */}
+            <div className="flex items-center gap-4">
+
+              {/* Theme Toggle */}
+              <button
+                onClick={toggleTheme}
+                className="p-2.5 rounded-xl bg-muted text-muted-foreground hover:text-primary transition-colors"
+                aria-label="Toggle theme"
+              >
+                {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </button>
+
+              <div className="hidden lg:block">
                 {isLoggedIn ? (
                   <button
                     onClick={handleLogout}
-                    className={styles.authButton}
-                    aria-label="Logout"
-                    title={user?.name || "Logout"}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-muted hover:bg-muted/80 text-foreground border border-border transition-all text-sm font-medium hover:border-destructive/30 group"
                   >
-                    <FaSignOutAlt className="text-base" />
-                    <span className={styles.authText}>Logout</span>
+                    <LogOut className="w-4 h-4 text-muted-foreground group-hover:text-destructive transition-colors" />
+                    <span>Logout</span>
                   </button>
                 ) : (
                   <Link
                     to="/login"
-                    className={styles.authButton}
-                    aria-label="Login"
+                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 transition-all text-sm group"
                   >
-                    <FaUser className="text-base" />
-                    <span className={styles.authText}>Login</span>
+                    <User className="w-4 h-4" />
+                    <span>Login</span>
+                    <ChevronRight className="w-3 h-3 opacity-50 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 )}
               </div>
 
-              <div className="md:hidden flex items-center">
-                <button
-                  ref={buttonRef}
-                  onClick={() => setIsOpen((p) => !p)}
-                  className={styles.mobileMenuButton}
-                  aria-expanded={isOpen}
-                  aria-controls="mobile-menu"
-                  aria-label={isOpen ? "Close menu" : "Open menu"}
-                >
-                  {isOpen ? (
-                    <FaTimes className="h-5 w-5" />
-                  ) : (
-                    <FaBars className="h-5 w-5" />
-                  )}
-                </button>
-              </div>
+              {/* Mobile Menu Button */}
+              <button
+                ref={buttonRef}
+                onClick={() => setIsOpen(!isOpen)}
+                className="md:hidden p-2.5 rounded-xl bg-muted text-foreground hover:bg-muted/80 transition-colors border border-border"
+              >
+                {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              </button>
             </div>
           </div>
         </div>
       </div>
 
+      {/* Mobile Menu Dropdown */}
       <div
-        id="mobile-menu"
         ref={menuRef}
-        className={`${styles.mobileMenu.container} ${
-          isOpen ? styles.mobileMenu.open : styles.mobileMenu.closed
-        }`}
-        aria-hidden={!isOpen}
+        className={`
+            fixed inset-x-4 top-24 z-40 md:hidden transition-all duration-300 ease-out origin-top
+            ${isOpen ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 -translate-y-4 pointer-events-none"}
+        `}
       >
-        <div className={styles.mobileMenuInner}>
-          <div className="px-4 pt-3 pb-4 space-y-2">
-            <div className={styles.mobileGrid}>
-              {navLinks.map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  onClick={() => setIsOpen(false)}
-                  className={`${styles.mobileLink.base} ${
-                    isActive(link.to)
-                      ? styles.mobileLink.active
-                      : styles.mobileLink.inactive
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
+        <div className="bg-background/95 backdrop-blur-xl border border-border rounded-3xl shadow-2xl overflow-hidden p-4 space-y-2">
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            const isActive = location.pathname === link.path;
+            return (
+              <Link
+                key={link.path}
+                to={link.path}
+                onClick={() => setIsOpen(false)}
+                className={`
+                            flex items-center gap-4 p-4 rounded-xl transition-all
+                            ${isActive
+                    ? "bg-primary/10 text-primary border border-primary/20"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }
+                        `}
+              >
+                <div className={`p-2 rounded-lg ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span className="font-medium text-lg">{link.label}</span>
+                {isActive && <Zap className="w-4 h-4 ml-auto text-primary" />}
+              </Link>
+            );
+          })}
 
-            <div className={styles.divider} />
+          <div className="h-px bg-border my-2" />
 
-            <div className="pt-1">
-              {isLoggedIn ? (
-                <button
-                  onClick={handleLogout}
-                  className={styles.mobileAuthButton}
-                >
-                  <FaSignOutAlt className="mr-3 text-base" />
-                  Logout
-                </button>
-              ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setIsOpen(false)}
-                  className={styles.mobileAuthButton}
-                >
-                  <FaUser className="mr-3 text-base" />
-                  Login
-                </Link>
-              )}
-            </div>
-          </div>
+          {userRole === 'admin' && (
+            <Link
+              to="/admin/add-car"
+              onClick={() => setIsOpen(false)}
+              className={`
+                            flex items-center gap-4 p-4 rounded-xl transition-all
+                            ${location.pathname.startsWith('/admin')
+                  ? "bg-primary/10 text-primary border border-primary/20"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }
+                        `}
+            >
+              <div className={`p-2 rounded-lg ${location.pathname.startsWith('/admin') ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                <Zap className="w-5 h-5" />
+              </div>
+              <span className="font-medium text-lg">Dashboard</span>
+            </Link>
+          )}
+
+          <div className="h-px bg-border my-2" />
+
+          {isLoggedIn ? (
+            <button
+              onClick={() => { setIsOpen(false); handleLogout(); }}
+              className="w-full flex items-center gap-4 p-4 rounded-xl text-destructive hover:bg-destructive/10 transition-colors"
+            >
+              <div className="p-2 rounded-lg bg-destructive/10">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <span className="font-medium text-lg">Logout</span>
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-4 p-4 rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+            >
+              <div className="p-2 rounded-lg bg-white/20">
+                <User className="w-5 h-5" />
+              </div>
+              <span className="font-medium text-lg">Login to Account</span>
+              <ChevronRight className="w-5 h-5 ml-auto" />
+            </Link>
+          )}
         </div>
       </div>
     </nav>

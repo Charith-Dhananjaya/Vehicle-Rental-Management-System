@@ -27,7 +27,7 @@ const carSummarySchema = new Schema(
 
 const bookingSchema = new Schema(
   {
-    userId: { type: Schema.Types.ObjectId, ref: "User", required: true},
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     customer: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true },
     phone: { type: String, default: "" },
@@ -52,88 +52,5 @@ const bookingSchema = new Schema(
   { timestamps: true }
 );
 
-// Autofill car snapshot if missing
-bookingSchema.pre("validate", async function (next) {
-  if (!this.car?.id) return next();
-
-  const { make, model, dailyRate } = this.car;
-  if (make || model || dailyRate) return next();
-
-  try {
-    const carDoc = await Car.findById(this.car.id).lean();
-    if (carDoc) {
-      Object.assign(this.car, {
-        make: carDoc.make ?? this.car.make,
-        model: carDoc.model ?? this.car.model,
-        year: carDoc.year ?? this.car.year,
-        dailyRate: carDoc.dailyRate ?? this.car.dailyRate,
-        seats: carDoc.seats ?? this.car.seats,
-        transmission: carDoc.transmission ?? this.car.transmission,
-        fuelType: carDoc.fuelType ?? this.car.fuelType,
-        mileage: carDoc.mileage ?? this.car.mileage,
-        image: carDoc.image ?? this.car.image,
-      });
-      if (!this.carImage) this.carImage = carDoc.image || "";
-    }
-    next();
-  } catch (err) {
-    next(err);
-  }
-});
-
-const blockingStatuses = ['pending','active','upcoming'];
-
-bookingSchema.post('save', async function (doc, next) {
-  try {
-    if (!doc.car?.id) return next();
-
-    const carId = doc.car.id;
-    const bookingEntry = {
-      bookingId: doc._id,
-      pickupDate: doc.pickupDate,
-      returnDate: doc.returnDate,
-      status: doc.status,
-    };
-
-    if (blockingStatuses.includes(doc.status)) {
-      // Upsert the booking entry inside Car.bookings: remove any existing with same bookingId then push
-      await Car.findByIdAndUpdate(
-        carId,
-        {
-          $pull: { bookings: { bookingId: doc._id } },
-        },
-        { new: true }
-      ).exec();
-
-      await Car.findByIdAndUpdate(
-        carId,
-        { $push: { bookings: bookingEntry } },
-        { new: true }
-      ).exec();
-
-    } else {
-      // if cancelled/completed -> remove from Car.bookings
-      await Car.findByIdAndUpdate(
-        carId,
-        { $pull: { bookings: { bookingId: doc._id } } },
-        { new: true }
-      ).exec();
-    }
-    next();
-  } catch (err) {
-    // don't block booking save if car update fails; but log the error in real app
-    next(err);
-  }
-});
-
-bookingSchema.post('remove', async function (doc, next) {
-  try {
-    if (!doc.car?.id) return next();
-    await Car.findByIdAndUpdate(doc.car.id, { $pull: { bookings: { bookingId: doc._id } } }).exec();
-    next();
-  } catch (err) {
-    next(err);
-  }
-});
-
+// Hooks removed and logic moved to bookingService.js
 export default mongoose.models.Booking || mongoose.model("Booking", bookingSchema);
